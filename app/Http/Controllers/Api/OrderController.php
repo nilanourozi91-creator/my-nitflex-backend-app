@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\products;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\Request;
@@ -29,224 +33,74 @@ class OrderController extends Controller
        ]);
     }
 
-    // public function store(Request $request,string $id)
-    // {
-    //     try {
-    //           $users=user::findOrFail($id);
-    //     $order=$request->validate([
-    //        'subtotal'=>'required','string',
-    //        'shipping_cost'=>'required','string',
-    //        'total_amount'=>'required','string',
-    //        'status'=>'required','string',
-    //        'shipping_address'=>'required','string',
-    //        'notes'=>'required','string',
-    //        'phone'=>'required','string',
-    //     ]);
-    //     $user=$request->user();
-    //   $cart=$user->cart();
-    //     if ($cart !== $users->cart() && $cart->items->isEmpty()) {
-    //         throw ValidationException::withMessages([
-    //                 'cart' => ['Your cart is empty.'],
-    //              ]);
-    //     }
+    public function store(Request $request){
 
-    //       $subtotal = 0;
+    $user=$request->user();
 
-    //          foreach ($cart->items as $item) {
-
-    //             $product = $item->product;
-
-    //             if (!$product || !$product->is_active) {
-    //                  throw ValidationException::withMessages([
-    //                     'product' => [
-    //                      "Product {$item->product_id} is no longer available."
-    //                      ],
-    //                  ]);
-    //              }
-
-    //              $inventory = $product->inventory;
-
-    //              if (!$inventory) {
-    //                  throw ValidationException::withMessages([
-    //                      'inventory' => [
-    //                          "Inventory not found for {$product->name}."
-    //                     ],
-    //                  ]);
-    //              }
-
-    //              if ($inventory->quantity < $item->quantity) {
-    //                  throw ValidationException::withMessages([
-    //                      'stock' => [
-    //                          "{$product->name} does not have enough stock."
-    //                      ],
-    //                  ]);
-    //              }
-
-    //              $subtotal += $item->price * $item->quantity;
-    //          }
-
-    //         $shippingCost = $subtotal >= 100 ? 0 : 5;
-
-    //          $totalAmount = $subtotal + $shippingCost;
-
-    //         $order = $user->orders()->create([
-    //            'subtotal' => $subtotal,
-    //              'shipping_cost' => $shippingCost,
-    //              'total_amount' => $totalAmount,
-    //             'status' => 'pending',
-    //             'phone'=>$request->phone,
-    //             'shipping_address' => $request->shipping_address,
-    //              'notes' => $request->notes ?? null,
-    //          ]);
-
-    //          foreach ($cart->items as $item) {
-
-    //              $product = $item->product;
-
-    //              $order->items()->create([
-    //                  'product_id' => $product->id,
-    //                  'product_name' => $product->name,
-    //                  'price' => $item->price,
-    //                  'quantity' => $item->quantity,
-    //                  'subtotal' => $item->price * $item->quantity,
-    //              ]);
-
-    //              $product->inventory()->decrement(
-    //                  'quantity',
-    //                  $item->quantity
-    //              );
-    //          }
-    //          $cart->items()->delete();
-    //          return $order;
-    //      $order->load([
-    //          'items.product',
-    //         'payment',
-    //     ]);
-
-    //     return response()->json([
-    //         'success' => true,
-    //         'message' => 'Order created successfully.',
-    //         'data' => $order,
-    //     ], 201);
-    //     } catch (Exception $error) {
-    //         return response([
-    //             'massege'=>$error->getMessage(),
-    //         ]);
-    //     }
-       
-    // }
-  
-
-    // }
-
-    public function store(Request $request)
-{
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User is not authenticated.',
+            ], 401);
+        }
     try {
-
-        $request->validate([
-            'shipping_address' => 'required|string',
-            'phone' => 'required|string',
-            'notes' => 'nullable|string',
-        ]);
-
-        $user = $request->user();
-
-        $cart = $user->cart;
-
-        if (!$cart || $cart->items->isEmpty()) {
-            throw ValidationException::withMessages([
-                'cart' => ['Your cart is empty.'],
-            ]);
-        }
-
-        $subtotal = 0;
-
-        foreach ($cart->items as $item) {
-
-            $product = $item->product;
-
-            if (!$product || !$product->is_active) {
-                throw ValidationException::withMessages([
-                    'product' => [
-                        "Product {$item->product_id} is no longer available."
-                    ],
-                ]);
-            }
-
-            $inventory = $product->inventory;
-
-            if (!$inventory) {
-                throw ValidationException::withMessages([
-                    'inventory' => [
-                        "Inventory not found for {$product->name}."
-                    ],
-                ]);
-            }
-
-            if ($inventory->quantity < $item->quantity) {
-                throw ValidationException::withMessages([
-                    'stock' => [
-                        "{$product->name} does not have enough stock."
-                    ],
-                ]);
-            }
-
-            $subtotal += $item->price * $item->quantity;
-        }
-
-        $shippingCost = $subtotal >= 100 ? 0 : 5;
-
-        $totalAmount = $subtotal + $shippingCost;
-
-        $order = $user->orders()->create([
-            'subtotal' => $subtotal,
-            'shipping_cost' => $shippingCost,
-            'total_amount' => $totalAmount,
-            'status' => 'pending',
-            'phone' => $request->phone,
+        // 1. Create Order
+        $order = Order::create([
             'shipping_address' => $request->shipping_address,
-            'notes' => $request->notes,
-        ]);
-
-        foreach ($cart->items as $item) {
-
-            $product = $item->product;
-
-            $order->items()->create([
-                'product_id' => $product->id,
-                'product_name' => $product->name,
-                'price' => $item->price,
-                'quantity' => $item->quantity,
-                'subtotal' => $item->price * $item->quantity,
+            'city'=>$request->city,
+            'province' => $request->province,
+            'delivery_instructions' =>$request->delivery_instructions ?? null,
+            'payment_method' => $request->payment_method,
+            'subtotal' => $request->subtotal,
+            'discount' => $request->discount ?? 0,
+            'delivery_fee' => $request->delivery_fee,
+            'total' => $request->total,
+            'total_amount'=>$request->total_amount,
             ]);
+            // create user
+        $order->user()->create([
+            'user_id' =>$user->id,
+            'name' => $request->name,
+            'email' => $request->email,
+            'password'=>$request->password,
+            'phoneNumber' => $request->phoneNumber,
+        ]); 
 
-            $product->inventory()->decrement(
-                'quantity',
-                $item->quantity
-            );
+        foreach ($request->items as $item) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $item['product_id'],
+                'quantity' => $item['quantity'],
+                'price' => $item['price'],
+            ]);
         }
-
-        $cart->items()->delete();
-
-        $order->load([
-            'items.product',
-            'payment',
-        ]);
-
+        $order->load('items.product');
         return response()->json([
             'success' => true,
             'message' => 'Order created successfully.',
-            'data' => $order,
+            'order' => $order,
         ], 201);
 
-    } catch (Exception $error) {
+    } catch (\Throwable $e) {
 
         return response()->json([
-            'success' => false,
-            'message' => $error->getMessage(),
+            'success' => $user,
+            'message' => 'Failed to create order.',
+            'error' => $e->getMessage(),
         ], 500);
     }
 }
+
+
+ public function GetCountOrder(){
+     $order =Order::all()->count();
+     return response()->json([
+        'data'=>$order
+     ]);
+  }
+    
+
+
 }
     
 

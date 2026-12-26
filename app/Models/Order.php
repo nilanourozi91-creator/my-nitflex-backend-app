@@ -27,7 +27,10 @@ class Order extends Model
     {
         return $this->belongsTo(User::class);
     }
-
+     public function carts()
+    {
+        return $this->hasMany(Cart::class,'order_id');
+    }
     public function items()
     {
         return $this->hasMany(OrderItem::class);
@@ -37,6 +40,7 @@ class Order extends Model
     {
         return $this->hasOne(Payment::class);
     }
+    
 //     اگر نمی‌خواهی از Str استفاده کنی
 
 // می‌توانی فعلاً slug را دستی بسازی، ولی پیشنهاد نمی‌کنم:

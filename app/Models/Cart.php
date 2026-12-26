@@ -12,14 +12,16 @@ class Cart extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class,'user_id');
     }
 
-    public function items(){
-        return $this->hasMany(CartItem::class);
+    public function cartItems(){
+        return $this->hasMany(CartItem::class ,'cart_id');
     }
-    public function getTotalAttribute()
-{
+    public function orders(){
+        return $this->hasMany(Order::class,'order_id');
+    }
+    public function getTotalAttribute(){
     return $this->items->sum(function ($item) {
         return $item->quantity * $item->price;
     });

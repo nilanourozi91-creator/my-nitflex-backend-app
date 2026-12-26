@@ -26,6 +26,7 @@ class categoryRequest extends FormRequest
             'name' =>'required', 'string', 'max:255',
             'description' =>'nullable','string',
             'is_active' =>'nullable','boolean',
+            'image'=>'required','string',
         ];
     }
 }

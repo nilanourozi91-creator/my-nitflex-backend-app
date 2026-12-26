@@ -36,9 +36,18 @@ class AuthController extends Controller
             'data' => $token,
         ]);
          }
+         else {
+             return response()->json([
+            // 'massege'=>$error,
+             'success' => false,
+            'massege' => 'someting went wrong',
+        ]);
+         }
        } catch (Exception $error) {
          return response()->json([
             'massege'=>$error,
+            //  'success' => false,
+            // 'massege' => 'someting went wrong',
         ]);
        }
     }
@@ -70,9 +79,9 @@ class AuthController extends Controller
         ]);
        } catch (Exception $error) {
          return response()->json([
-            'massege'=>$error->getMessage(),
+            // 'massege'=>$error->getMessage(),
             'success' => false,
-            // 'data' => 'someting went wrong',
+            'data' => 'someting went wrong',
          ]);
        }
     }
@@ -80,10 +89,13 @@ class AuthController extends Controller
         public function logout(Request $request)
     {
        try {
-         $request->user()->currentAccessToken()->delete();
+        if ($request->user()&& $request->user()->currentAccessToken()) {
+            $request->user()->token()->delete();
+        }
+        $founduser= $request->user();
         return response()->json([
             'success' => true,
-            'message' => 'Logged out successfully.',
+            'message' => 'Logged out successfully.'.$founduser,
         ]);
        } catch (Exception $error) {
           return response()->json([
@@ -93,7 +105,7 @@ class AuthController extends Controller
     }
 
     public function show( string $token){
-        $user=   User::where('remember_token',$token)->first();
+        $user=User::where('remember_token',$token)->first();
         return response()->json([
             'data'=>$user
         ]);

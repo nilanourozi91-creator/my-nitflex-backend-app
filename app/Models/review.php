@@ -6,10 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class review extends Model
 {
-    public function products(){
-        return $this->hasMany(products::class,'pro_id');
+     protected $fillable = [
+        'rating',
+        'comment',
+        'pro_id',
+        'user_id',
+     ];
+    public function product(){
+        return $this->belongsTo(products::class,'pro_id');
     }
-    public function users(){
+    public function User(){
         return $this->belongsTo(User::class,'user_id');
     }
 }

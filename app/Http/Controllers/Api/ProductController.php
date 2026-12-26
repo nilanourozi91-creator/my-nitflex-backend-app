@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\prodectRequest;
+use App\Models\categories;
+use App\Models\Order;
 use App\Models\products;
 use Carbon\Carbon;
 use Exception;
@@ -17,14 +19,11 @@ class ProductController extends Controller
      */
     public function index()
     {
-        //  $products=products::with(['category','details','inventory','imgall' ])->where('is_active', true)->latest()->paginate(12);
-        $products=products::with(['imgall','category','inventory','details','reviews'])->latest()->get();
-        // $products=products::all();
+        $products=products::with(['imgall','category','details','reviews'])->latest()->get();
         return response()->json([
             'data' => $products,
         ]);
     }
-
     /**
      * Store a newly created resource in storage.
      */
@@ -48,11 +47,6 @@ class ProductController extends Controller
             'ingredients' => $request->ingredients,
             'nutrition' => $request->nutrition,
         ]);
-        $product->inventory()->create([
-            'quantity' => $request->	quantity,
-            'low_stock_limit' => $request->low_stock_limit,
-        ]);
-
         $images = [];
     if ($request->hasFile('img1')) {
         $images[] = ['img_url' => $request->file('img1')->store('prodect_img','public')];
@@ -67,7 +61,7 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Product created successfully.',
-            'data' => $product->load(['category','details','inventory','imgall',]),
+            'data' => $product->load(['category','details','imgall',]),
         ], 201);
       } catch (Exception $error) {
         return $error->getMessage();
@@ -82,7 +76,7 @@ class ProductController extends Controller
         $products=products::FindOrFail($id);
         return response()->json([
             'data'=>$products->load([
-            'imgall','category','inventory','details','reviews'
+            'imgall','category','details','reviews'
             ]),
         ]);
        
@@ -129,6 +123,12 @@ class ProductController extends Controller
             'data'=>$all
          ]);      
     }
+     public function getlatestOrders(){
+       $all =Order::where('created_at','<=',Carbon::now()->subDays(30))->OrWhere('created_at','=>',Carbon::now()->subDays(60))->count();
+         return response()->json([
+            'data'=>$all
+         ]);      
+    }
     // get all user
     public function CurrentProdect(){
        $all =products::where('created_at','<=',now())->OrWhere('created_at','>=',Carbon::now()->subDays(30))->count();
@@ -144,4 +144,37 @@ class ProductController extends Controller
             'data' => $products->load(['imgall','details']),
         ]);
     }
+
+    public function GetDataSingle() {
+        $products=products::all();
+        return response()->json([
+            'data' => $products,
+        ]);
+    }
+    public function GetCountProdects() {
+        $products=products::all()->count();
+        return response()->json([
+            'data' => $products,
+        ]);
+    }
+
+     public function GetAllProducts(){
+        $pro=products::with(['reviews','details','imgall','category','cartItems'])->paginate(4);
+        return response()->json([
+            'data'=>$pro
+        ]);
+     }
+     public function GetProdectByCategory(){
+        try {
+            $products =categories::where('id','==','products.category_id')->get();
+        return response()->json([
+            'data'=>$products->load(['products']),
+        ]);
+        } catch (Exception $error) {
+            return response()->json([
+                'data'=>$error->getMessage(),
+            ]);
+        }
+     }
+
 }

@@ -12,7 +12,7 @@ class UserController extends Controller
      */
     public function index()
     {
-        $user=User::all();
+        $user=User::all()->count();
         return response()->json([
             'data'=>$user,
             'status'=>true
@@ -49,5 +49,14 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+
+     public function GetAllCustomers()
+    {
+        $user=User::with(['review','cart'])->paginate(8);
+        return response()->json([
+            'data'=>$user,
+            'status'=>true
+        ]);
     }
 }
